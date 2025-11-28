@@ -1,0 +1,63 @@
+services:
+  web:
+    build: .
+    container_name: minimart_web
+    ports:
+      - "9090:80"
+    volumes:
+      - ./public:/var/www/html/public
+      - ./assets:/var/www/html/assets
+      - ./includes:/var/www/html/includes
+    environment:
+      - DB_HOST=db
+      - DB_USER=minimart_user
+      - DB_PASS=minimart_password
+      - DB_NAME=minimart
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - minimart_network
+
+  db:
+    image: mysql:8.0
+    container_name: minimart_db
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=minimart
+      - MYSQL_USER=minimart_user
+      - MYSQL_PASSWORD=minimart_password
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - minimart_network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: minimart_phpmyadmin
+    ports:
+      - "9091:80"
+    environment:
+      - PMA_HOST=db
+      - PMA_PORT=3306
+      - PMA_USER=minimart_user
+      - PMA_PASSWORD=minimart_password
+    depends_on:
+      - db
+    networks:
+      - minimart_network
+
+volumes:
+  db_data:
+
+networks:
+  minimart_network:
+    driver: bridge
